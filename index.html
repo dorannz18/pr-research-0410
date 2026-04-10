@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PR Research — Fusion 2.5G | pr-research-0410</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --color-text-primary: #1a1a1a;
+    --color-text-secondary: #5f5e5a;
+    --color-text-tertiary: #9e9c96;
+    --color-text-info: #185fa5;
+    --color-text-danger: #a32d2d;
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f4f0;
+    --color-background-tertiary: #eeede9;
+    --color-background-info: #e6f1fb;
+    --color-background-danger: #fcebeb;
+    --color-border-primary: rgba(0,0,0,0.4);
+    --color-border-secondary: rgba(0,0,0,0.3);
+    --color-border-tertiary: rgba(0,0,0,0.15);
+    --color-border-info: #85b7eb;
+    --color-border-danger: #f09595;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-text-primary: #e8e6de;
+      --color-text-secondary: #9e9c96;
+      --color-text-tertiary: #6b6963;
+      --color-text-info: #85b7eb;
+      --color-text-danger: #f09595;
+      --color-background-primary: #1c1c1a;
+      --color-background-secondary: #252523;
+      --color-background-tertiary: #2e2e2b;
+      --color-background-info: #0c2540;
+      --color-background-danger: #2d1010;
+      --color-border-primary: rgba(255,255,255,0.4);
+      --color-border-secondary: rgba(255,255,255,0.3);
+      --color-border-tertiary: rgba(255,255,255,0.12);
+      --color-border-info: #185fa5;
+      --color-border-danger: #791f1f;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--color-text-primary);
+    background: var(--color-background-primary);
+    min-height: 100vh;
+    padding: 24px 20px 40px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    margin-bottom: 16px;
+  }
+  .topbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  input[type="text"], select {
+    padding: 7px 10px;
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border-secondary);
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+    font-size: 13px;
+    font-family: var(--font-sans);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--color-border-info);
+    box-shadow: 0 0 0 2px rgba(24,95,165,0.15);
+  }
+  input[type="text"] { flex: 1; min-width: 150px; }
+  select { min-width: 130px; cursor: pointer; }
+  .btn {
+    padding: 7px 14px;
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border-secondary);
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+    font-size: 13px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.1s;
+  }
+  .btn:hover { background: var(--color-background-tertiary); }
+  .btn.save {
+    background: #0a5a5a;
+    color: #fff;
+    border-color: #0a5a5a;
+    font-weight: 500;
+  }
+  .btn.save:hover { background: #0d6e6e; }
+  .btn.save.dirty {
+    background: #e8593c;
+    border-color: #e8593c;
+  }
+  .btn.save.dirty:hover { background: #c94a2e; }
+  .stats {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    padding: 4px 11px;
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-secondary);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  .stat b { color: var(--color-text-primary); font-weight: 500; }
+  .stat.warn { color: #e8593c; background: #fef0ec; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  colgroup col:nth-child(1) { width: 13%; }
+  colgroup col:nth-child(2) { width: 11%; }
+  colgroup col:nth-child(3) { width: 12%; }
+  colgroup col:nth-child(4) { width: 9%; }
+  colgroup col:nth-child(5) { width: 9%; }
+  colgroup col:nth-child(6) { width: 7%; }
+  colgroup col:nth-child(7) { width: 33%; }
+  colgroup col:nth-child(8) { width: 6%; }
+  thead th {
+    padding: 8px 9px;
+    text-align: left;
+    font-weight: 500;
+    font-size: 12px;
+    border-bottom: 1px solid var(--color-border-primary);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  thead th:hover { color: var(--color-text-primary); }
+  tbody tr { border-bottom: 1px solid var(--color-border-tertiary); transition: background 0.1s; }
+  tbody tr:hover { background: var(--color-background-secondary); }
+  tbody tr.editing { background: var(--color-background-info) !important; }
+  tbody tr.unsaved td:first-child { border-left: 2px solid #e8593c; }
+  td {
+    padding: 7px 9px;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  td.notes-col { white-space: normal; overflow: visible; }
+  .cell-edit {
+    width: 100%;
+    padding: 3px 6px;
+    font-size: 12px;
+    border: 1px solid var(--color-border-info);
+    border-radius: 4px;
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    outline: none;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .b-covered  { background: #e1f5ee; color: #0f6e56; }
+  .b-potential{ background: #e6f1fb; color: #185fa5; }
+  .b-cross    { background: #faeeda; color: #854f0b; }
+  .b-b2b      { background: #eeedfe; color: #3c3489; }
+  .b-high     { background: #e1f5ee; color: #0f6e56; }
+  .b-mid      { background: #faeeda; color: #854f0b; }
+  .b-low      { background: #f1efe8; color: #5f5e5a; }
+  .url-link { color: var(--color-text-info); text-decoration: none; font-size: 12px; }
+  .url-link:hover { text-decoration: underline; }
+  .icon-btn {
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    font-size: 14px;
+    font-family: var(--font-sans);
+    transition: color 0.1s, background 0.1s;
+  }
+  .icon-btn:hover { color: var(--color-text-primary); background: var(--color-background-secondary); }
+  .icon-btn.del:hover { color: var(--color-text-danger); background: var(--color-background-danger); }
+  .toast {
+    position: sticky;
+    bottom: 0;
+    padding: 8px 14px;
+    font-size: 12px;
+    border-radius: var(--border-radius-md);
+    margin-top: 12px;
+    display: none;
+  }
+  .toast.show { display: block; }
+  .toast.ok  { background: #e1f5ee; color: #0f6e56; border: 1px solid #9fe1cb; }
+  .toast.warn{ background: #faeeda; color: #854f0b; border: 1px solid #fac775; }
+  .empty { text-align: center; padding: 32px; color: var(--color-text-tertiary); font-size: 13px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+</style>
+</head>
+<body>
+<h2 class="sr-only">PR媒体调研追踪表 — Omada Fusion 2.5G</h2>
+<h1>PR Research — Omada Fusion 2.5G</h1>
+<p class="subtitle">pr-research-0410 · 竞品PR覆盖调研 + Potential媒体追踪</p>
+
+<div class="topbar">
+  <input type="text" id="search" placeholder="搜索名称、备注..." oninput="render()">
+  <select id="ft" onchange="render()">
+    <option value="">全部分类</option>
+    <option value="covered">已覆盖 Unifi</option>
+    <option value="potential">Potential</option>
+    <option value="cross">竞品交叉</option>
+    <option value="b2b">B2B垂直</option>
+  </select>
+  <select id="ff" onchange="render()">
+    <option value="">全部形式</option>
+    <option value="Blog/Website">Blog/Website</option>
+    <option value="YouTube+Blog">YouTube+Blog</option>
+    <option value="YouTube">YouTube</option>
+    <option value="Magazine">Magazine</option>
+  </select>
+  <button class="btn" onclick="addRow()">+ 新增</button>
+  <button class="btn save" id="savebtn" onclick="saveAll()">保存</button>
+  <button class="btn" onclick="exportCSV()">导出 CSV</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="tbl-wrap">
+  <table>
+    <colgroup><col><col><col><col><col><col><col><col></colgroup>
+    <thead>
+      <tr>
+        <th onclick="sortBy('name')">媒体名称</th>
+        <th onclick="sortBy('format')">形式</th>
+        <th onclick="sortBy('type')">分类</th>
+        <th onclick="sortBy('followers')">规模</th>
+        <th>链接</th>
+        <th onclick="sortBy('priority')">优先级</th>
+        <th>备注</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TYPES = { covered:'已覆盖 Unifi', potential:'Potential', cross:'竞品交叉', b2b:'B2B垂直' };
+const FORMATS = ['Blog/Website','YouTube+Blog','YouTube','Magazine'];
+const PRIOS = ['高','中','低'];
+const PMAP = { 高:0, 中:1, 低:2 };
+
+let saved = [
+  {id:1,  name:'ServeTheHome',        format:'Blog/Website',  type:'covered',   followers:'~500K/mo',  url:'https://www.servethehome.com',                  priority:'高', notes:'UCG Ultra全测评，受众IT管理员'},
+  {id:2,  name:'Lawrence Systems',    format:'YouTube+Blog',  type:'covered',   followers:'360K',      url:'https://www.youtube.com/@LAWRENCESYSTEMS',      priority:'高', notes:'多篇Unifi实测，偏SMB'},
+  {id:3,  name:'Crosstalk Solutions', format:'YouTube',       type:'covered',   followers:'527K',      url:'https://www.youtube.com/@CrosstalkSolutions',   priority:'高', notes:'已在合作名单'},
+  {id:4,  name:'Raid Owl',            format:'YouTube',       type:'covered',   followers:'157K',      url:'https://www.youtube.com/@RaidOwl',              priority:'中', notes:'已在合作名单'},
+  {id:5,  name:'Techno Tim',          format:'YouTube+Blog',  type:'covered',   followers:'500K+',     url:'https://www.youtube.com/@TechnoTim',            priority:'高', notes:'HomeLab向，Unifi深度用户'},
+  {id:6,  name:"Tom's Hardware",      format:'Magazine',      type:'potential', followers:'大型媒体',   url:'https://www.tomshardware.com',                  priority:'高', notes:'尚无Fusion测评，覆盖面广'},
+  {id:7,  name:'Ars Technica',        format:'Magazine',      type:'potential', followers:'大型媒体',   url:'https://arstechnica.com',                       priority:'中', notes:'技术受众强，周期长'},
+  {id:8,  name:'Serve the Home',      format:'Blog/Website',  type:'covered',   followers:'1.01M',     url:'https://www.servethehome.com',                  priority:'高', notes:'已在合作名单'},
+  {id:9,  name:'Firewalla reviewers', format:'YouTube',       type:'cross',     followers:'多',        url:'',                                              priority:'中', notes:'测Firewalla的博主受众=Fusion目标用户'},
+  {id:10, name:'Network World',       format:'Magazine',      type:'b2b',       followers:'B2B媒体',   url:'https://www.networkworld.com',                  priority:'中', notes:'IT Manager受众，适合Omada B2B定位'},
+];
+let data = saved.map(r => ({...r}));
+let nextId = 11;
+let dirty = new Set();
+let sortKey = 'priority';
+let sortAsc = true;
+let editingId = null;
+
+function isDirty() { return dirty.size > 0; }
+
+function markDirty(id) {
+  dirty.add(id);
+  const btn = document.getElementById('savebtn');
+  btn.textContent = '保存 *';
+  btn.classList.add('dirty');
+}
+
+function clearDirty() {
+  dirty.clear();
+  const btn = document.getElementById('savebtn');
+  btn.textContent = '保存';
+  btn.classList.remove('dirty');
+}
+
+function saveAll() {
+  saved = data.map(r => ({...r}));
+  clearDirty();
+  toast('已保存', 'ok');
+  render();
+}
+
+function sortBy(k) {
+  if (sortKey === k) sortAsc = !sortAsc;
+  else { sortKey = k; sortAsc = true; }
+  render();
+}
+
+function filtered() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const ft = document.getElementById('ft').value;
+  const ff = document.getElementById('ff').value;
+  return data.filter(r =>
+    (!q || r.name.toLowerCase().includes(q) || r.notes.toLowerCase().includes(q)) &&
+    (!ft || r.type === ft) &&
+    (!ff || r.format === ff)
+  ).sort((a, b) => {
+    let va = sortKey === 'priority' ? PMAP[a[sortKey]] : (a[sortKey] || '');
+    let vb = sortKey === 'priority' ? PMAP[b[sortKey]] : (b[sortKey] || '');
+    if (va < vb) return sortAsc ? -1 : 1;
+    if (va > vb) return sortAsc ? 1 : -1;
+    return 0;
+  });
+}
+
+function startEdit(id) {
+  editingId = id;
+  render();
+  setTimeout(() => {
+    const el = document.querySelector(`tr[data-id="${id}"] .cell-edit`);
+    if (el) el.focus();
+  }, 30);
+}
+
+function commitEdit(id, field, val) {
+  const row = data.find(r => r.id === id);
+  if (!row) return;
+  if (row[field] !== val) { row[field] = val; markDirty(id); }
+}
+
+function finishEdit() { editingId = null; render(); }
+
+function addRow() {
+  const nr = { id: nextId++, name:'新媒体', format:'Blog/Website', type:'potential', followers:'', url:'', priority:'中', notes:'' };
+  data.unshift(nr);
+  markDirty(nr.id);
+  editingId = nr.id;
+  render();
+  setTimeout(() => {
+    const el = document.querySelector(`tr[data-id="${nr.id}"] .cell-edit`);
+    if (el) el.focus();
+  }, 30);
+}
+
+function delRow(id) {
+  if (editingId === id) editingId = null;
+  data = data.filter(r => r.id !== id);
+  dirty.delete(id);
+  markDirty(-1);
+  render();
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function selOpts(opts, val) {
+  return opts.map(o => `<option${o===val?' selected':''}>${esc(o)}</option>`).join('');
+}
+function typeOpts(val) {
+  return Object.entries(TYPES).map(([k,v]) => `<option value="${k}"${k===val?' selected':''}>${v}</option>`).join('');
+}
+
+function cellView(r, field) {
+  if (field === 'type')     return `<span class="badge b-${r.type}">${TYPES[r.type]}</span>`;
+  if (field === 'priority') return `<span class="badge b-${r.priority==='高'?'high':r.priority==='中'?'mid':'low'}">${r.priority}</span>`;
+  if (field === 'url')      return r.url ? `<a class="url-link" href="${esc(r.url)}" target="_blank" rel="noopener">链接</a>` : '—';
+  if (field === 'notes')    return `<span style="font-size:12px;color:var(--color-text-secondary)">${esc(r.notes)||'—'}</span>`;
+  return esc(r[field]) || '—';
+}
+
+function cellEdit(r, field) {
+  const v = r[field] || '';
+  if (field === 'type')     return `<select class="cell-edit" onchange="commitEdit(${r.id},'type',this.value)">${typeOpts(v)}</select>`;
+  if (field === 'format')   return `<select class="cell-edit" onchange="commitEdit(${r.id},'format',this.value)">${selOpts(FORMATS,v)}</select>`;
+  if (field === 'priority') return `<select class="cell-edit" onchange="commitEdit(${r.id},'priority',this.value)">${selOpts(PRIOS,v)}</select>`;
+  return `<input class="cell-edit" value="${esc(v)}" onchange="commitEdit(${r.id},'${field}',this.value)" onblur="commitEdit(${r.id},'${field}',this.value)">`;
+}
+
+function render() {
+  const rows = filtered();
+  const tbody = document.getElementById('tbody');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">暂无数据</td></tr>`;
+  } else {
+    tbody.innerHTML = rows.map(r => {
+      const isEdit = r.id === editingId;
+      const isUnsaved = dirty.has(r.id);
+      const cell = f => isEdit
+        ? `<td>${cellEdit(r,f)}</td>`
+        : `<td ondblclick="startEdit(${r.id})">${cellView(r,f)}</td>`;
+      const notesCell = isEdit
+        ? `<td class="notes-col"><input class="cell-edit" style="width:100%" value="${esc(r.notes||'')}" onchange="commitEdit(${r.id},'notes',this.value)" onblur="commitEdit(${r.id},'notes',this.value)"></td>`
+        : `<td class="notes-col" ondblclick="startEdit(${r.id})">${cellView(r,'notes')}</td>`;
+      return `<tr data-id="${r.id}" class="${isEdit?'editing':''} ${isUnsaved?'unsaved':''}">
+        ${cell('name')}${cell('format')}${cell('type')}${cell('followers')}${cell('url')}${cell('priority')}
+        ${notesCell}
+        <td style="text-align:center;white-space:nowrap">
+          ${isEdit ? `<button class="icon-btn" onclick="finishEdit()" title="完成">✓</button>` : ''}
+          <button class="icon-btn del" onclick="delRow(${r.id})" title="删除">×</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  const counts = {};
+  data.forEach(r => counts[r.type] = (counts[r.type]||0)+1);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat">总计 <b>${data.length}</b></div>
+    <div class="stat">已覆盖 Unifi <b>${counts.covered||0}</b></div>
+    <div class="stat">Potential <b>${counts.potential||0}</b></div>
+    <div class="stat">竞品交叉 <b>${counts.cross||0}</b></div>
+    <div class="stat">B2B垂直 <b>${counts.b2b||0}</b></div>
+    ${isDirty() ? '<div class="stat warn">有未保存更改</div>' : ''}
+  `;
+}
+
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  setTimeout(() => el.className = 'toast', 2500);
+}
+
+function exportCSV() {
+  const headers = ['媒体名称','形式','分类','规模','链接','优先级','备注'];
+  const rows = data.map(r =>
+    [r.name,r.format,TYPES[r.type],r.followers,r.url,r.priority,r.notes]
+      .map(v => `"${(v||'').replace(/"/g,'""')}"`)
+      .join(',')
+  );
+  const csv = [headers.join(','), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+  a.download = 'PR_Research_Fusion2.5G.csv';
+  a.click();
+}
+
+render();
+</script>
+</body>
+</html>
